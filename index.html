@@ -168,8 +168,8 @@
                     <div class="form-group"><label>Cantidad a Prestar</label><input type="number" id="p-cantidad" min="1" value="1" required></div>
                 </div>
                 <div class="form-group">
-                    <label>Foto de Evidencia de Salida</label>
-                    <input type="file" accept="image/*" id="p-foto" capture="environment" onchange="previewImage(this, 'p-img-preview')" required>
+                    <label>Foto de Evidencia de Prestamo</label>
+                    <input type="file" accept="image/*" id="p-foto" onchange="previewImage(this, 'p-img-preview')" required>
                     <img id="p-img-preview" class="photo-preview" src="" alt="Vista previa">
                 </div>
                 <button type="submit" class="btn btn-success" style="width: 100%; margin-top: 15px; font-size:1.1rem; font-family:'Arial Black';">CONSOLIDAR PRESTAMO DE EQUIPO</button>
@@ -582,7 +582,29 @@
             const img = document.getElementById(targetId);
             if (input.files && input.files[0]) {
                 const reader = new FileReader();
-                reader.onload = function(e) { img.src = e.target.result; img.style.display = 'block'; }
+                reader.onload = function(e) {
+                    const tempImg = new Image();
+                    tempImg.src = e.target.result;
+                    tempImg.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const MAX_WIDTH = 800; // Achica el ancho para que no sea pesado
+                        let width = tempImg.width;
+                        let height = tempImg.height;
+        
+                        if (width > MAX_WIDTH) {
+                            height *= MAX_WIDTH / width;
+                            width = MAX_WIDTH;
+                        }
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(tempImg, 0, 0, width, height);
+                        
+                        // Lo comprime al 60% de calidad para asegurar que pese menos de 1MB
+                        img.src = canvas.toDataURL('image/jpeg', 0.6);
+                        img.style.display = 'block';
+                    }
+                }
                 reader.readAsDataURL(input.files[0]);
             }
         }
