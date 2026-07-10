@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SGI - Grupo SAR-FAB "Trinidad"</title>
+    <style>
+        :root {
+            --primary: #FF6600; /* Naranja Rescate Internacional */
+            --primary-dark: #D45500; 
+            --nav-bg: #B24A00; /* Fondo naranja profundo para la barra */
+            --nav-active: #803400; /* Naranja oscuro para botón activo */
+            --nav-hover: #993D00; /* Tono intermedio para selección */
+            --accent: #E65100; /* Naranja Táctico Opaco */
+            --success: #2e7d32;
+            --warning: #fbc02d;
+            --danger: #c62828; /* Rojo intenso para botones de acción secundaria/eliminar */
+            --danger-hover: #b71c1c;
+            --bg: #f4f5f7;
+            --text: #212529;
+            --gray-light: #e9ecef;
+            --card-bg: #FFF3E0; /* Fondo crema/naranja muy suave para las tarjetas */
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Arial Black', 'Arial', sans-serif; }
+        body { background-color: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; }
+        
+        header { 
+            background-color: var(--primary); 
+            color: #111111; 
+            padding: 20px 20px; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+            border-bottom: 5px solid var(--nav-active);
+        }
+        .header-text {
+            text-align: center;
+            flex: 1;
+            padding: 0 10px;
+        }
+        header h1 { font-size: 2.6rem; color: #111111; font-weight: 900; letter-spacing: 0.5px; line-height: 1.1; margin-bottom: 4px; }
+        header p { font-size: 0.95rem; color: #ffffff; letter-spacing: 1px; font-weight: bold; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); margin-top: 6px; }
+
+        nav { background-color: var(--nav-bg); display: flex; overflow-x: auto; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        nav button { background: none; border: none; color: #ffffff; padding: 16px 10px; font-size: 0.85rem; font-weight: bold; cursor: pointer; flex: 1; min-width: 120px; transition: all 0.2s ease; text-align: center; }
+        nav button:hover { background-color: var(--nav-hover); color: #ffffff; }
+        nav button.active { color: #ffffff; background-color: var(--nav-active); font-weight: 900; box-shadow: inset 0 -4px 0px #ffffff; }
+
+        main { padding: 15px; flex: 1; max-width: 1200px; width: 100%; margin: 0 auto; font-family: 'Arial', sans-serif; }
+        .view-panel { display: none; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 3px 6px rgba(0,0,0,0.08); margin-bottom: 20px; border-top: 4px solid var(--primary); }
+        .view-panel.active { display: block; }
+
+        h2 { color: #111111; border-bottom: 3px solid var(--primary); padding-bottom: 8px; margin-bottom: 15px; font-size: 1.3rem; text-transform: uppercase; font-family: 'Arial Black', sans-serif; }
+        .btn { background-color: var(--primary); color: #ffffff; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-size: 0.9rem; font-weight: bold; display: inline-flex; align-items: center; justify-content: center; gap: 5px; transition: background 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .btn:hover { background-color: var(--primary-dark); }
+        
+        /* BOTONES ROJOS MANTENIDOS */
+        .btn-accent { background-color: var(--danger); color: white; } 
+        .btn-accent:hover { background-color: var(--danger-hover); }
+        
+        .btn-success { background-color: #2e7d32; color: white; }
+        .btn-success:hover { background-color: #1b5e20; }
+        .btn-warning { background-color: var(--warning); color: black; }
+        .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.85rem; color: #333; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 2px solid #ccc; border-radius: 4px; font-size: 0.9rem; font-family: 'Arial', sans-serif; }
+        .form-group input:focus, .form-group select:focus { border-color: var(--primary); outline: none; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr; gap: 15px; }
+        .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 15px; margin-bottom: 20px; }
+
+        @media(min-width: 768px) { 
+            .grid-2 { grid-template-columns: 1fr 1fr; } 
+            header h1 { font-size: 2.8rem; }
+            header p { font-size: 1rem; }
+        }
+
+        .category-card { background: var(--card-bg); color: #5D4037; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: flex; flex-direction: column; overflow: hidden; border: 1px solid #FFE0B2; border-left: 5px solid var(--primary); }
+        .category-clickable { padding: 25px 15px 15px 15px; text-align: center; cursor: pointer; font-weight: bold; font-size: 1.1rem; flex: 1; transition: background-color 0.2s; font-family: 'Arial Black', sans-serif; color: #E65100; }
+        .category-clickable:hover { background-color: #FFEBEE; color: var(--primary-dark); }
+        .category-actions { background-color: rgba(0,0,0,0.05); padding: 8px; display: flex; justify-content: center; border-top: 1px solid rgba(0,0,0,0.05); }
+
+        .table-responsive { width: 100%; overflow-x: auto; margin-top: 15px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left; }
+        table th, table td { padding: 10px; border: 1px solid #ddd; }
+        table th { background-color: var(--nav-bg); color: white; border-bottom: 3px solid var(--nav-active); font-family: 'Arial Black', sans-serif; }
+
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; color: white; display: inline-block; margin: 2px 0; }
+        .badge-available { background-color: #2e7d32; }
+        .badge-borrowed { background-color: #ef6c00; color: white; }
+        .badge-broken { background-color: #c62828; }
+
+        .photo-preview { width: 100%; max-height: 180px; object-fit: cover; border: 1px solid #ccc; border-radius: 4px; margin-top: 5px; display: none; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; padding: 10px; }
+        .modal-content { background: white; padding: 20px; border-radius: 8px; max-width: 500px; width: 100%; max-height: 90vh; overflow-y: auto; border-top: 5px solid var(--primary); }
+        .change-log-item { padding: 10px; border-left: 4px solid var(--primary); background: #f8f9fa; margin-bottom: 8px; border-radius: 0 4px 4px 0; font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-text">
+            <h1>FUERZA AÉREA BOLIVIANA</h1>
+            <h1>GRUPO SAR-FAB "TRINIDAD"</h1>
+            <p>SISTEMA DE GESTIÓN DE INVENTARIO</p>
+        </div>
+    </header>
+
+    <nav>
+        <button onclick="switchView('inventario')" id="nav-inventario" class="active">INVENTARIO</button>
+        <button onclick="switchView('prestamos')" id="nav-prestamos">PRESTAMOS Y DEVOLUCIONES</button>
+        <button onclick="switchView('historial')" id="nav-historial">HISTORIAL DE PRESTAMOS</button>
+        <button onclick="switchView('cambios')" id="nav-cambios">REGISTRO DE ACTIVIDADES EN LA WEB</button>
+    </nav>
+
+    <main>
+        <div id="view-inventario" class="view-panel active">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h2 id="inventario-titulo">Secciones del Depósito</h2>
+                <div>
+                    <button id="btn-volver-secciones" class="btn btn-accent btn-sm" style="display: none;" onclick="mostrarMenuSecciones()">← Volver a Secciones</button>
+                    <button id="btn-nueva-seccion-menu" class="btn btn-success btn-sm" onclick="openModal('modal-seccion')">+ Nueva Sección</button>
+                </div>
+            </div>
+            
+            <div id="secciones-grid" class="grid-cards"></div>
+
+            <div id="materiales-detalles-container" style="display: none;">
+                <div style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center;">
+                    <h3 id="nombre-seccion-actual" style="color: #111111; font-family:'Arial Black'; font-size:1.2rem;"></h3>
+                    <button class="btn btn-success btn-sm" onclick="abrirModalNuevoEquipo()">+ Añadir Material</button>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Material / Especificaciones</th>
+                                <th>Donación / Origen</th>
+                                <th>Mantenimientos</th>
+                                <th>Estados de Stock</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-materiales-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-prestamos" class="view-panel">
+            <h2>Registrar Prestamo</h2>
+            <form id="form-prestamo" onsubmit="handleRegistrarPrestamo(event)">
+                <div class="grid-2">
+                    <div class="form-group"><label>Grado del Guardia Responsable</label><input type="text" id="p-grado-g" required placeholder="Ej. Vol. II"></div>
+                    <div class="form-group"><label>Nombre del Guardia Responsable</label><input type="text" id="p-nombre-g" required placeholder="Nombre Completo"></div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group"><label>Grado del Solicitante</label><input type="text" id="p-grado-s" required placeholder="Ej. Sgto. 1ro"></div>
+                    <div class="form-group"><label>Nombre del Solicitante</label><input type="text" id="p-nombre-s" required placeholder="Nombre Completo"></div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group"><label>Seleccionar Equipo</label><select id="p-equipo" required></select></div>
+                    <div class="form-group"><label>Cantidad a Prestar</label><input type="number" id="p-cantidad" min="1" value="1" required></div>
+                </div>
+                <div class="form-group">
+                    <label>Foto de Evidencia de Salida</label>
+                    <input type="file" accept="image/*" id="p-foto" capture="environment" onchange="previewImage(this, 'p-img-preview')" required>
+                    <img id="p-img-preview" class="photo-preview" src="" alt="Vista previa">
+                </div>
+                <button type="submit" class="btn btn-success" style="width: 100%; margin-top: 15px; font-size:1.1rem; font-family:'Arial Black';">CONSOLIDAR PRESTAMO DE EQUIPO</button>
+            </form>
+        </div>
+
+        <div id="view-historial" class="view-panel">
+            <h2>Historial General de Prestamos</h2>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID Cargo</th>
+                            <th>Material</th>
+                            <th>Personal Solicitante</th>
+                            <th>Flujo de Salida</th>
+                            <th>Flujo de Retorno / Devolución</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-historial-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="view-cambios" class="view-panel">
+            <h2>Cambios Realizados</h2>
+            <div id="log-cambios-container"></div>
+        </div>
+    </main>
+
+    <div id="modal-devolucion" class="modal">
+        <div class="modal-content">
+            <h3>Registrar Devolución</h3>
+            <form id="form-devolucion" onsubmit="handleGuardarDevolucion(event)">
+                <input type="hidden" id="d-id-prestamo">
+                <div class="grid-2">
+                    <div class="form-group"><label>Grado Guardia Receptor</label><input type="text" id="d-grado-g" required></div>
+                    <div class="form-group"><label>Nombre Guardia Receptor</label><input type="text" id="d-nombre-g" required></div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group"><label>Grado Devolviente</label><input type="text" id="d-grado-d" required></div>
+                    <div class="form-group"><label>Nombre Devolviente</label><input type="text" id="d-nombre-d" required></div>
+                </div>
+                <div class="form-group">
+                    <label>Foto de Prueba de Devolución</label>
+                    <input type="file" accept="image/*" id="d-foto" capture="environment" onchange="previewImage(this, 'd-img-preview')" required>
+                    <img id="d-img-preview" class="photo-preview" src="" alt="Vista previa">
+                </div>
+                <div class="form-group"><label>Novedades</label><textarea id="d-comentarios" rows="2"></textarea></div>
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" class="btn btn-accent" onclick="closeModal('modal-devolucion')">Cancelar</button>
+                    <button type="submit" class="btn btn-warning">Confirmar Devolución</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-seccion" class="modal">
+        <div class="modal-content">
+            <h3>Nueva Sección de Depósito</h3>
+            <form id="form-seccion" onsubmit="handleGuardarSeccion(event)">
+                <div class="form-group"><label>Nombre de la Nueva Sección</label><input type="text" id="s-nombre" required placeholder="Ej. Equipo de Cuerdas"></div>
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" class="btn btn-accent" onclick="closeModal('modal-seccion')">Cancelar</button>
+                    <button type="submit" class="btn btn-success">Crear Sección</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-equipo" class="modal">
+        <div class="modal-content">
+            <h3 id="modal-equipo-title">Ficha Técnico de Material</h3>
+            <form id="form-equipo" onsubmit="handleGuardarEquipo(event)">
+                <input type="hidden" id="e-id">
+                <div class="form-group"><label>Nombre del Equipo/Material</label><input type="text" id="e-nombre" required></div>
+                <div class="grid-2">
+                    <div class="form-group"><label>Fecha de Donación</label><input type="date" id="e-fecha-donacion"></div>
+                    <div class="form-group"><label>Nombre del Donante</label><input type="text" id="e-donante"></div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group"><label>Último Mantenimiento</label><input type="date" id="e-fecha-mantenimiento"></div>
+                    <div class="form-group"><label>Próximo Mantenimiento</label><input type="date" id="e-fecha-proximo"></div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group"><label>Cantidad Disponible</label><input type="number" id="e-cant-disp" min="0" onchange="calcularTotal()" required></div>
+                    <div class="form-group"><label>Cantidad Dañado</label><input type="number" id="e-cant-freg" min="0" onchange="calcularTotal()" required></div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group"><label>Prestados (Automático)</label><input type="number" id="e-cant-prest" readonly style="background: #eee;"></div>
+                    <div class="form-group"><label>Total General</label><input type="number" id="e-cant-total" readonly style="background: #eee;"></div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" class="btn btn-accent" onclick="closeModal('modal-equipo')">Cancelar</button>
+                    <button type="submit" class="btn btn-success">Guardar Material</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, doc, setDoc, updateDoc, collection, onSnapshot, deleteDoc, addDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAYlX2frHz4Fr-gyqOu1yyRy_RWyro7NOs",
+            authDomain: "sgi-sar-fab-trinidad.firebaseapp.com",
+            projectId: "sgi-sar-fab-trinidad",
+            storageBucket: "sgi-sar-fab-trinidad.firebasestorage.app",
+            messagingSenderId: "312821583262",
+            appId: "1:312821583262:web:6e44293c2583af3e58828f"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        let BD = { secciones: [], equipos: [], prestamos: [], cambios: [] };
+        let seccionSeleccionadaId = null;
+
+        onSnapshot(collection(db, "secciones"), (snapshot) => {
+            BD.secciones = snapshot.docs.map(doc => doc.data());
+            renderSecciones();
+        });
+
+        onSnapshot(collection(db, "equipos"), (snapshot) => {
+            BD.equipos = snapshot.docs.map(doc => doc.data());
+            if(seccionSeleccionadaId) mostrarMaterialesSeccion(seccionSeleccionadaId);
+        });
+
+        onSnapshot(query(collection(db, "prestamos"), orderBy("timestamp", "desc")), (snapshot) => {
+            BD.prestamos = snapshot.docs.map(doc => ({ firebaseId: doc.id, ...doc.data() }));
+            renderHistorial();
+        });
+
+        onSnapshot(query(collection(db, "cambios"), orderBy("timestamp", "desc")), (snapshot) => {
+            BD.cambios = snapshot.docs.map(doc => doc.data());
+            renderCambios();
+        });
+
+        async function registrarCambio(detalle) {
+            await addDoc(collection(db, "cambios"), {
+                fecha: new Date().toLocaleString(),
+                detalle: detalle,
+                timestamp: Date.now()
+            });
+        }
+
+        window.handleGuardarSeccion = async function(e) {
+            e.preventDefault();
+            const nom = document.getElementById('s-nombre').value.trim();
+            const idSec = Date.now();
+            await setDoc(doc(db, "secciones", String(idSec)), { id: idSec, Regulatory: nom });
+            await setDoc(doc(db, "secciones", String(idSec)), { id: idSec, nombre: nom });
+            await registrarCambio(`Se creó la nueva sección: "${nom}"`);
+            closeModal('modal-seccion');
+            document.getElementById('form-seccion').reset();
+        }
+
+        window.eliminarSeccionTarjeta = async function(idSec) {
+            const tieneMateriales = BD.equipos.some(eq => eq.seccionId === idSec);
+            if (tieneMateriales) {
+                alert("No se puede eliminar esta sección porque todavía tiene materiales registrados.");
+                return;
+            }
+            const sec = BD.secciones.find(s => s.id === idSec);
+            if (confirm(`¿Eliminar sección "${sec.nombre.toUpperCase()}"?`)) {
+                await deleteDoc(doc(db, "secciones", String(idSec)));
+                await registrarCambio(`Se eliminó la sección: "${sec.nombre}"`);
+            }
+        }
+
+        function renderSecciones() {
+            const grid = document.getElementById('secciones-grid');
+            grid.innerHTML = '';
+            BD.secciones.forEach(sec => {
+                const cantItems = BD.equipos.filter(e => e.seccionId === sec.id).length;
+                grid.innerHTML += `
+                    <div class="category-card">
+                        <div class="category-clickable" onclick="mostrarMaterialesSeccion(${sec.id})">
+                            ${sec.nombre.toUpperCase()}<br>
+                            <span style="font-size:0.75rem; font-weight:normal; color:#A1887F;">(${cantItems} materiales)</span>
+                        </div>
+                        <div class="category-actions">
+                            <button class="btn btn-accent btn-sm" onclick="eliminarSeccionTarjeta(${sec.id})">🗑️ Eliminar</button>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        window.handleGuardarEquipo = async function(e) {
+            e.preventDefault();
+            const id = document.getElementById('e-id').value;
+            let fDon = document.getElementById('e-fecha-donacion').value || "No Registrado";
+            let dNom = document.getElementById('e-donante').value || "No Registrado";
+
+            let finalId;
+            if (id) {
+                finalId = parseInt(id);
+            } else {
+                const materialesSeccion = BD.equipos.filter(eq => eq.seccionId === seccionSeleccionadaId);
+                finalId = materialesSeccion.length === 0 ? 1 : Math.max(...materialesSeccion.map(eq => eq.id)) + 1;
+            }
+
+            const docId = `${seccionSeleccionadaId}-${finalId}`;
+            const datos = {
+                id: finalId,
+                seccionId: seccionSeleccionadaId,
+                nombre: document.getElementById('e-nombre').value,
+                fechaDonacion: fDon,
+                donante: dNom,
+                fechaMantenimiento: document.getElementById('e-fecha-mantenimiento').value,
+                fechaProximo: document.getElementById('e-fecha-proximo').value,
+                disponible: parseInt(document.getElementById('e-cant-disp').value) || 0,
+                fregado: parseInt(document.getElementById('e-cant-freg').value) || 0,
+                prestado: parseInt(document.getElementById('e-cant-prest').value) || 0,
+                total: parseInt(document.getElementById('e-cant-total').value) || 0
+            };
+
+            await setDoc(doc(db, "equipos", docId), datos);
+            await registrarCambio(`Guardado material: "${datos.nombre}"`);
+            closeModal('modal-equipo');
+        }
+
+        window.eliminarEquipo = async function(id) {
+            if(confirm('¿Eliminar este material del almacén?')) {
+                const docId = `${seccionSeleccionadaId}-${id}`;
+                const eq = BD.equipos.find(e => e.seccionId === seccionSeleccionadaId && e.id === id);
+                await deleteDoc(doc(db, "equipos", docId));
+                await registrarCambio(`Se eliminó el material: "${eq.nombre}"`);
+            }
+        }
+
+        window.mostrarMaterialesSeccion = function(idSec) {
+            seccionSeleccionadaId = idSec;
+            const sec = BD.secciones.find(s => s.id === idSec);
+            if(!sec) return;
+            document.getElementById('secciones-grid').style.display = 'none';
+            document.getElementById('materiales-detalles-container').style.display = 'block';
+            document.getElementById('btn-volver-secciones').style.display = 'inline-flex';
+            document.getElementById('btn-nueva-seccion-menu').style.display = 'none';
+            document.getElementById('nombre-seccion-actual').innerText = `Sección: ${sec.nombre.toUpperCase()}`;
+
+            const tbody = document.getElementById('tabla-materiales-body');
+            tbody.innerHTML = '';
+            const filtrados = BD.equipos.filter(e => e.seccionId === idSec);
+
+            if(filtrados.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#999;">Sin materiales en esta sección.</td></tr>`;
+                return;
+            }
+
+            filtrados.sort((a,b) => a.id - b.id).forEach(eq => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${eq.id}</strong></td>
+                        <td><span style="font-size:1rem; font-weight:bold; color:#111111;">${eq.nombre}</span></td>
+                        <td><small>Fecha: ${eq.fechaDonacion}</small><br><small>Origen: ${eq.donante}</small></td>
+                        <td><small>Último: ${eq.fechaMantenimiento || 'N/R'}</small><br><small style="color:var(--primary-dark); font-weight:bold;">Próximo: ${eq.fechaProximo || 'N/R'}</small></td>
+                        <td>
+                            <span class="badge badge-available">Disponible(s): ${eq.disponible}</span><br>
+                            <span class="badge badge-borrowed">Prestado(s): ${eq.prestado}</span><br>
+                            <span class="badge badge-broken">Dañado(s): ${eq.fregado}</span>
+                        </td>
+                        <td>
+                            <button class="btn btn-warning btn-sm" onclick="abrirModalEditarEquipo(${eq.id})">Editar</button>
+                            <button class="btn btn-accent btn-sm" onclick="eliminarEquipo(${eq.id})">Eliminar</button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        window.handleRegistrarPrestamo = async function(e) {
+            e.preventDefault();
+            const valCompuesto = document.getElementById('p-equipo').value;
+            if(!valCompuesto) return;
+
+            const [secId, eqId] = valCompuesto.split('-').map(Number);
+            const cant = parseInt(document.getElementById('p-cantidad').value);
+            const eq = BD.equipos.find(x => x.seccionId === secId && x.id === eqId);
+
+            if(cant > eq.disponible) { alert("Error: Excede el stock disponible."); return; }
+
+            await updateDoc(doc(db, "equipos", `${secId}-${eqId}`), {
+                disponible: eq.disponible - cant,
+                prestado: eq.prestado + cant
+            });
+
+            const nPrestamo = {
+                id: 500 + BD.prestamos.length + 1,
+                materialNombre: eq.nombre,
+                equipoId: eqId,
+                shadowSeccionId: secId, 
+                cantidad: cant,
+                solicitante: `${document.getElementById('p-grado-s').value} ${document.getElementById('p-nombre-s').value}`,
+                salidaGuardia: `${document.getElementById('p-grado-g').value} ${document.getElementById('p-nombre-g').value}`,
+                salidaFecha: new Date().toLocaleDateString(),
+                salidaFoto: document.getElementById('p-img-preview').src || "",
+                activo: true,
+                timestamp: Date.now(),
+                retornoGuardia: "", retornoDevolviente: "", retornoFecha: "", retornoFoto: "", novedades: ""
+            };
+
+            await addDoc(collection(db, "prestamos"), nPrestamo);
+            await registrarCambio(`SALIDA: ${cant} u. de "${eq.nombre}" para ${nPrestamo.solicitante}`);
+            document.getElementById('form-prestamo').reset();
+            document.getElementById('p-img-preview').style.display = 'none';
+            switchView('historial');
+        }
+
+        window.handleGuardarDevolucion = async function(e) {
+            e.preventDefault();
+            const fId = document.getElementById('d-id-prestamo').value;
+            const prest = BD.prestamos.find(p => p.firebaseId === fId);
+            const eq = BD.equipos.find(x => x.seccionId === prest.shadowSeccionId && x.id === prest.equipoId);
+
+            if(eq) {
+                await updateDoc(doc(db, "equipos", `${prest.shadowSeccionId}-${prest.equipoId}`), {
+                    prestado: eq.prestado - prest.cantidad,
+                    disponible: eq.disponible + prest.cantidad
+                });
+            }
+
+            await updateDoc(doc(db, "prestamos", fId), {
+                activo: false,
+                retornoGuardia: `${document.getElementById('d-grado-g').value} ${document.getElementById('d-nombre-g').value}`,
+                retornoDevolviente: `${document.getElementById('d-grado-d').value} ${document.getElementById('d-nombre-d').value}`,
+                retornoFecha: new Date().toLocaleDateString(),
+                retornoFoto: document.getElementById('d-img-preview').src || "",
+                novedades: document.getElementById('d-comentarios').value || "Sin Novedades"
+            });
+
+            await registrarCambio(`REINGRESO: Retornaron ${prest.cantidad} u. de "${prest.materialNombre}"`);
+            closeModal('modal-devolucion');
+        }
+
+        window.abrirModalEditarEquipo = function(id) {
+            const eq = BD.equipos.find(e => e.seccionId === seccionSeleccionadaId && e.id === id);
+            document.getElementById('e-id').value = eq.id;
+            document.getElementById('e-nombre').value = eq.nombre;
+            document.getElementById('e-fecha-donacion').value = eq.fechaDonacion === "No Registrado" ? "" : eq.fechaDonacion;
+            document.getElementById('e-donante').value = eq.donante === "No Registrado" ? "" : eq.donante;
+            document.getElementById('e-fecha-mantenimiento').value = eq.fechaMantenimiento;
+            document.getElementById('e-fecha-proximo').value = eq.fechaProximo;
+            document.getElementById('e-cant-disp').value = eq.disponible;
+            document.getElementById('e-cant-freg').value = eq.fregado;
+            document.getElementById('e-cant-prest').value = eq.prestado;
+            document.getElementById('e-cant-total').value = eq.total;
+            openModal('modal-equipo');
+        }
+
+        window.cargarSelectEquipos = function() {
+            const select = document.getElementById('p-equipo');
+            select.innerHTML = '<option value="">-- Seleccionar Material --</option>';
+            BD.equipos.forEach(e => {
+                if(e.disponible > 0) {
+                    const sec = BD.secciones.find(s => s.id === e.seccionId);
+                    select.innerHTML += `<option value="${e.seccionId}-${e.id}">${e.nombre} [${sec ? sec.nombre.toUpperCase() : 'Almacén'}] (Disp: ${e.disponible})</option>`;
+                }
+            });
+        }
+        
+        function renderHistorial() {
+            const tbody = document.getElementById('tabla-historial-body');
+            tbody.innerHTML = BD.prestamos.length === 0 ? `<tr><td colspan="5" style="text-align:center; color:#999;">Sin movimientos.</td></tr>` : '';
+            BD.prestamos.forEach(p => {
+                tbody.innerHTML += `
+                    <tr style="${p.activo ? 'background:#fff5f5;' : 'background:#f4fbf7;'}">
+                        <td><strong>ID-${p.id}</strong><br>${p.activo ? '🔴 Cargo Activo' : '🟢 Concluido'}</td>
+                        <td><strong>${p.materialNombre}</strong><br><small>Cant: ${p.cantidad}</small></td>
+                        <td>${p.solicitante}</td>
+                        <td><small>Guardia: ${p.salidaGuardia}</small><br><small>Fecha: ${p.salidaFecha}</small><br>${p.salidaFoto ? `<img src="${p.salidaFoto}" width="50" style="margin-top:3px; border-radius:4px;">` : ''}</td>
+                        <td>${p.activo ? `<button class="btn btn-accent btn-sm" onclick="abrirModalDevolucion('${p.firebaseId}')">Registrar Retorno</button>` : `<small>Receptor: ${p.retornoGuardia}</small><br><small>Fecha: ${p.retornoFecha}</small><br><small style="color:red">Obs: ${p.novedades}</small><br>${p.retornoFoto ? `<img src="${p.retornoFoto}" width="50" style="margin-top:3px; border-radius:4px;">` : ''}`}</td>
+                    </tr>`;
+            });
+        }
+
+        function renderCambios() {
+            const container = document.getElementById('log-cambios-container');
+            container.innerHTML = '';
+            BD.cambios.forEach(c => { container.innerHTML += `<div class="change-log-item"><strong>[${c.fecha}]</strong> - ${c.detalle}</div>`; });
+        }
+    </script>
+
+    <script>
+        function switchView(viewName) {
+            document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+            document.getElementById(`view-${viewName}`).classList.add('active');
+            document.getElementById(`nav-${viewName}`).classList.add('active');
+            if(viewName === 'prestamos' && window.cargarSelectEquipos) { window.cargarSelectEquipos(); }
+        }
+        function mostrarMenuSecciones() {
+            document.getElementById('secciones-grid').style.display = 'grid';
+            document.getElementById('materiales-detalles-container').style.display = 'none';
+            document.getElementById('btn-volver-secciones').style.display = 'none';
+            document.getElementById('btn-nueva-seccion-menu').style.display = 'inline-flex';
+            document.getElementById('inventario-titulo').innerText = "Secciones del Almacén";
+        }
+        function abrirModalNuevoEquipo() { document.getElementById('form-equipo').reset(); document.getElementById('e-id').value = ''; openModal('modal-equipo'); }
+        function abrirModalDevolucion(fId) { document.getElementById('form-devolucion').reset(); document.getElementById('d-id-prestamo').value = fId; document.getElementById('d-img-preview').style.display = 'none'; openModal('modal-devolucion'); }
+        function calcularTotal() {
+            const disp = parseInt(document.getElementById('e-cant-disp').value) || 0;
+            const freg = parseInt(document.getElementById('e-cant-freg').value) || 0;
+            const prest = parseInt(document.getElementById('e-cant-prest').value) || 0;
+            document.getElementById('e-cant-total').value = disp + freg + prest;
+        }
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        function previewImage(input, targetId) {
+            const img = document.getElementById(targetId);
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) { img.src = e.target.result; img.style.display = 'block'; }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+    </script>
+</body>
+</html>
