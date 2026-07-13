@@ -458,7 +458,7 @@
             });
 
             const nPrestamo = {
-                id: 500 + BD.prestamos.length + 1,
+                id: BD.prestamos.length + 1,
                 materialNombre: eq.nombre,
                 equipoId: eqId,
                 shadowSeccionId: secId, 
@@ -535,9 +535,12 @@
             const tbody = document.getElementById('tabla-historial-body');
             tbody.innerHTML = BD.prestamos.length === 0 ? `<tr><td colspan="5" style="text-align:center; color:#999;">Sin movimientos.</td></tr>` : '';
             BD.prestamos.forEach(p => {
+                // Formateamos el ID para que muestre 01, 02, 10, etc.
+                const idFormateado = String(p.id).padStart(2, '0');
+                
                 tbody.innerHTML += `
                     <tr style="${p.activo ? 'background:#fff5f5;' : 'background:#f4fbf7;'}">
-                        <td><strong>ID-${p.id}</strong><br>${p.activo ? '🔴 Cargo Activo' : '🟢 Concluido'}</td>
+                        <td><strong>ID-${idFormateado}</strong><br>${p.activo ? '🔴 Cargo Activo' : '🟢 Concluido'}</td>
                         <td><strong>${p.materialNombre}</strong><br><small>Cant: ${p.cantidad}</small></td>
                         <td>${p.solicitante}</td>
                         <td><small>Guardia: ${p.salidaGuardia}</small><br><small>Fecha: ${p.salidaFecha}</small><br>${p.salidaFoto ? `<img src="${p.salidaFoto}" width="50" style="margin-top:3px; border-radius:4px;">` : ''}</td>
