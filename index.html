@@ -332,6 +332,9 @@
         onSnapshot(collection(db, "equipos"), (snapshot) => {
             BD.equipos = snapshot.docs.map(doc => doc.data());
             if(seccionSeleccionadaId) mostrarMaterialesSeccion(seccionSeleccionadaId);
+            
+            // CORRECCIÓN AQUÍ: Forzar a las tarjetas principales a actualizar el conteo real
+            renderSecciones();
         });
 
         onSnapshot(query(collection(db, "prestamos"), orderBy("timestamp", "desc")), (snapshot) => {
