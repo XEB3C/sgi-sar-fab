@@ -164,12 +164,21 @@
                     <div class="form-group"><label>Nombre del Solicitante</label><input type="text" id="p-nombre-s" required placeholder="Nombre Completo"></div>
                 </div>
                 <div class="grid-2">
-                    <div class="form-group"><label>Seleccionar Equipo</label><select id="p-equipo" required></select></div>
-                    <div class="form-group"><label>Cantidad a Prestar</label><input type="number" id="p-cantidad" min="1" value="1" required></div>
+                    <div class="form-group">
+                        <label>Buscar Equipo / Material</label>
+                        <input type="text" id="p-equipo-buscar" list="lista-equipos-busqueda" placeholder="Escribe el nombre del material o sección..." required autocomplete="off">
+                        
+                        <datalist id="lista-equipos-busqueda"></datalist>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Cantidad a Prestar</label>
+                        <input type="number" id="p-cantidad" min="1" value="1" required placeholder="Ej. 5">
+                    </div>
                 </div>
                 <div class="form-group">
                     <label>Foto de Evidencia de Prestamo</label>
-                    <input type="file" accept="image/*" id="d-foto" onchange="previewImage(this, 'd-img-preview')" required>
+                    <input type="file" accept="image/*" id="p-foto" onchange="previewImage(this, 'p-img-preview')" required>
                     <img id="p-img-preview" class="photo-preview" src="" alt="Vista previa">
                 </div>
                 <button type="submit" class="btn btn-success" style="width: 100%; margin-top: 15px; font-size:1.1rem; font-family:'Arial Black';">CONSOLIDAR PRESTAMO DE EQUIPO</button>
@@ -178,6 +187,28 @@
 
         <div id="view-historial" class="view-panel">
             <h2>Historial General de Prestamos</h2>
+            
+            <div style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <div style="display: flex; gap: 10px;">
+                    <button id="btn-filtro-pendiente" class="btn btn-sm" onclick="cambiarFiltroHistorial('pendientes')" style="background-color: var(--nav-active);">Prestamos Pendientes</button>
+                    <button id="btn-filtro-concluido" class="btn btn-sm" onclick="cambiarFiltroHistorial('concluidos')" style="background-color: #777;">Prestamos Concluidos</button>
+                </div>
+                
+                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <input type="date" id="p-filtro-calendario" onchange="filtrarPorFechaCalendario(this.value)" style="display: none; padding: 5px 10px; font-size: 0.85rem; font-weight: bold; border: 2px solid var(--nav-bg); border-radius: 4px;">
+
+                    <div class="form-group" style="margin-bottom: 0; min-width: 220px;">
+                        <select id="p-ordenar-select" onchange="cambiarOrdenHistorial(this.value)" style="padding: 6px 10px; font-size: 0.85rem; font-weight: bold; border: 2px solid var(--nav-bg); cursor: pointer; width: 100%;">
+                            <option value="reciente">Más reciente primero</option>
+                            <option value="antiguo">Más antiguo primero</option>
+                            <option value="guardia-az">Guardia (A-Z)</option>
+                            <option value="solicitante-az">Solicitante (A-Z)</option>
+                            <option value="fecha">Por Fecha</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
             <div class="table-responsive">
                 <table>
                     <thead>
@@ -187,6 +218,7 @@
                             <th>Personal Solicitante</th>
                             <th>Flujo de Salida</th>
                             <th>Flujo de Retorno / Devolución</th>
+                            <th>Observaciones</th>
                         </tr>
                     </thead>
                     <tbody id="tabla-historial-body"></tbody>
@@ -288,6 +320,9 @@
 
         let BD = { secciones: [], equipos: [], prestamos: [], cambios: [] };
         let seccionSeleccionadaId = null;
+        let filtroHistorialActual = 'pendientes'; 
+        let ordenHistorialActual = 'reciente';
+        let fechaCalendarioSeleccionada = '';
 
         onSnapshot(collection(db, "secciones"), (snapshot) => {
             BD.secciones = snapshot.docs.map(doc => doc.data());
@@ -443,20 +478,41 @@
 
         window.handleRegistrarPrestamo = async function(e) {
             e.preventDefault();
-            const valCompuesto = document.getElementById('p-equipo').value;
-            if(!valCompuesto) return;
+            
+            // 1. Obtener el texto escrito en la barra de búsqueda
+            const textoBuscado = document.getElementById('p-equipo-buscar').value;
+            if(!textoBuscado) return;
+
+            // 2. Localizar el data-id (secId-eqId) correspondiente dentro de las opciones del datalist
+            const opciones = document.querySelectorAll('#lista-equipos-busqueda option');
+            let valCompuesto = "";
+            
+            opciones.forEach(opt => {
+                if(opt.value === textoBuscado) {
+                    valCompuesto = opt.getAttribute('data-id');
+                }
+            });
+
+            // Validar si lo que escribió coincide con un elemento real de la lista
+            if(!valCompuesto) {
+                alert("Error: Por favor seleccione un material válido de la lista de sugerencias.");
+                return;
+            }
 
             const [secId, eqId] = valCompuesto.split('-').map(Number);
             const cant = parseInt(document.getElementById('p-cantidad').value);
             const eq = BD.equipos.find(x => x.seccionId === secId && x.id === eqId);
 
+            if(!eq) return;
             if(cant > eq.disponible) { alert("Error: Excede el stock disponible."); return; }
 
+            // 3. Modificar stock en Firebase
             await updateDoc(doc(db, "equipos", `${secId}-${eqId}`), {
                 disponible: eq.disponible - cant,
                 prestado: eq.prestado + cant
             });
 
+            // 4. Crear el objeto préstamo
             const nPrestamo = {
                 id: BD.prestamos.length + 1,
                 materialNombre: eq.nombre,
@@ -474,8 +530,11 @@
 
             await addDoc(collection(db, "prestamos"), nPrestamo);
             await registrarCambio(`SALIDA: ${cant} u. de "${eq.nombre}" para ${nPrestamo.solicitante}`);
+            
+            // Limpiar formulario y ocultar previsualización
             document.getElementById('form-prestamo').reset();
             document.getElementById('p-img-preview').style.display = 'none';
+            
             switchView('historial');
         }
 
@@ -521,32 +580,136 @@
         }
 
         window.cargarSelectEquipos = function() {
-            const select = document.getElementById('p-equipo');
-            select.innerHTML = '<option value="">-- Seleccionar Material --</option>';
+            const datalist = document.getElementById('lista-equipos-busqueda');
+            datalist.innerHTML = ''; // Limpiar sugerencias anteriores
+            
             BD.equipos.forEach(e => {
                 if(e.disponible > 0) {
                     const sec = BD.secciones.find(s => s.id === e.seccionId);
-                    select.innerHTML += `<option value="${e.seccionId}-${e.id}">${e.nombre} [${sec ? sec.nombre.toUpperCase() : 'Almacén'}] (Disp: ${e.disponible})</option>`;
+                    const nombreSeccion = sec ? sec.nombre.toUpperCase() : 'Almacén';
+                    
+                    // Creamos una opción con el formato de texto intuitivo para el usuario
+                    const opcionTexto = `${e.nombre} [${nombreSeccion}] (Disp: ${e.disponible})`;
+                    
+                    // Insertamos la opción guardando la relación id compuesto en el atributo data-id
+                    datalist.innerHTML += `<option value="${opcionTexto}" data-id="${e.seccionId}-${e.id}"></option>`;
                 }
             });
         }
         
         function renderHistorial() {
             const tbody = document.getElementById('tabla-historial-body');
-            tbody.innerHTML = BD.prestamos.length === 0 ? `<tr><td colspan="5" style="text-align:center; color:#999;">Sin movimientos.</td></tr>` : '';
-            BD.prestamos.forEach(p => {
-                // Formateamos el ID para que muestre 01, 02, 10, etc.
-                const idFormateado = String(p.id).padStart(2, '0');
+            
+            // 1. Filtrar activos o concluidos
+            let prestamosFiltrados = BD.prestamos.filter(p => {
+                if (filtroHistorialActual === 'pendientes') return p.activo === true;
+                if (filtroHistorialActual === 'concluidos') return p.activo === false;
+                return true;
+            });
+
+            // 2. NUEVO: Si está activa la opción de fecha por calendario, filtramos por el día seleccionado
+            if (ordenHistorialActual === 'fecha' && fechaCalendarioSeleccionada) {
+                // Convertimos la fecha del input (AAAA-MM-DD) al formato local (D/M/AAAA) para comparar
+                const [anio, mes, dia] = fechaCalendarioSeleccionada.split('-');
+                const fechaFormateadaLocal = `${parseInt(dia)}/${parseInt(mes)}/${anio}`; // Remueve ceros a la izquierda para emparejar con Firebase
                 
+                prestamosFiltrados = prestamosFiltrados.filter(p => p.salidaFecha === fechaFormateadaLocal);
+            }
+
+            // 3. Aplicar ordenamiento para las demás opciones
+            prestamosFiltrados.sort((a, b) => {
+                if (ordenHistorialActual === 'reciente' || ordenHistorialActual === 'fecha') {
+                    return b.timestamp - a.timestamp; 
+                }
+                if (ordenHistorialActual === 'antiguo') {
+                    return a.timestamp - b.timestamp; 
+                }
+                if (ordenHistorialActual === 'guardia-az') {
+                    const gA = (a.salidaGuardia || "").toLowerCase();
+                    const gB = (b.salidaGuardia || "").toLowerCase();
+                    return gA.localeCompare(gB);
+                }
+                if (ordenHistorialActual === 'solicitante-az') {
+                    const sA = (a.solicitante || "").toLowerCase();
+                    const sB = (b.solicitante || "").toLowerCase();
+                    return sA.localeCompare(sB);
+                }
+                return 0;
+            });
+
+            // Mensaje dinámico ajustado
+            if (prestamosFiltrados.length === 0) {
+                const msg = (ordenHistorialActual === 'fecha' && fechaCalendarioSeleccionada) 
+                    ? `No hay préstamos en la fecha seleccionada.` 
+                    : `No hay préstamos ${filtroHistorialActual} registrados.`;
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#999;">${msg}</td></tr>`;
+                return;
+            }
+            
+            tbody.innerHTML = ''; 
+            
+            // 4. Renderizar filas
+            prestamosFiltrados.forEach(p => {
+                const idFormateado = String(p.id).padStart(2, '0');
+                const observacionCelda = p.activo 
+                    ? `<span style="color: #999; font-style: italic;">Pendiente</span>` 
+                    : `<span style="color: #111111; font-weight: bold;">${p.novedades || 'Sin Novedades'}</span>`;
+
                 tbody.innerHTML += `
                     <tr style="${p.activo ? 'background:#fff5f5;' : 'background:#f4fbf7;'}">
                         <td><strong>ID-${idFormateado}</strong><br>${p.activo ? '🔴 Cargo Activo' : '🟢 Concluido'}</td>
                         <td><strong>${p.materialNombre}</strong><br><small>Cant: ${p.cantidad}</small></td>
                         <td>${p.solicitante}</td>
                         <td><small>Guardia: ${p.salidaGuardia}</small><br><small>Fecha: ${p.salidaFecha}</small><br>${p.salidaFoto ? `<img src="${p.salidaFoto}" width="50" style="margin-top:3px; border-radius:4px;">` : ''}</td>
-                        <td>${p.activo ? `<button class="btn btn-accent btn-sm" onclick="abrirModalDevolucion('${p.firebaseId}')">Registrar Retorno</button>` : `<small>Receptor: ${p.retornoGuardia}</small><br><small>Fecha: ${p.retornoFecha}</small><br><small style="color:red">Obs: ${p.novedades}</small><br>${p.retornoFoto ? `<img src="${p.retornoFoto}" width="50" style="margin-top:3px; border-radius:4px;">` : ''}`}</td>
+                        <td>
+                            ${p.activo 
+                                ? `<button class="btn btn-accent btn-sm" onclick="abrirModalDevolucion('${p.firebaseId}')">Registrar Retorno</button>` 
+                                : `<small>Receptor: ${p.retornoGuardia}</small><br><small>Fecha: ${p.retornoFecha}</small><br>${p.retornoFoto ? `<img src="${p.retornoFoto}" width="50" style="margin-top:3px; border-radius:4px;">` : ''}`
+                            }
+                        </td>
+                        <td>${observacionCelda}</td>
                     </tr>`;
             });
+        }
+
+        // MODIFICADO: Muestra u oculta el calendario según la opción elegida
+        window.cambiarOrdenHistorial = function(nuevoOrden) {
+            ordenHistorialActual = nuevoOrden;
+            const calendarioInput = document.getElementById('p-filtro-calendario');
+            
+            if (nuevoOrden === 'fecha') {
+                calendarioInput.style.display = 'inline-block'; // Muestra el calendario
+            } else {
+                calendarioInput.style.display = 'none'; // Oculta el calendario
+                fechaCalendarioSeleccionada = ''; // Limpia el filtro de fecha específico
+                calendarioInput.value = '';
+            }
+            renderHistorial();
+        }
+
+        // NUEVO: Ejecuta el filtro cuando cambias el día en el calendario desplegado
+        window.filtrarPorFechaCalendario = function(fechaElegida) {
+            fechaCalendarioSeleccionada = fechaElegida;
+            renderHistorial();
+        }
+
+        // NUEVO: Función para alternar entre pestañas y refrescar la vista
+        window.cambiarFiltroHistorial = function(nuevoFiltro) {
+            filtroHistorialActual = nuevoFiltro;
+            
+            const btnPendiente = document.getElementById('btn-filtro-pendiente');
+            const btnConcluido = document.getElementById('btn-filtro-concluido');
+            
+            // Cambiamos los colores de los botones para reflejar cuál está activo
+            if (nuevoFiltro === 'pendientes') {
+                btnPendiente.style.backgroundColor = 'var(--nav-active)';
+                btnConcluido.style.backgroundColor = '#777';
+            } else {
+                btnPendiente.style.backgroundColor = '#777';
+                btnConcluido.style.backgroundColor = 'var(--nav-active)';
+            }
+            
+            renderHistorial();
         }
 
         function renderCambios() {
