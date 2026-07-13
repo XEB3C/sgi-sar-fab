@@ -5,6 +5,43 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SGI - Grupo SAR-FAB "Trinidad"</title>
     <style>
+        /* --- ESTILOS COMPLEMENTARIOS PARA EL INICIO DE SESIÓN --- */
+        #login-screen {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: linear-gradient(135deg, var(--primary-dark), #111111);
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .login-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            border-top: 6px solid var(--primary);
+        }
+        .login-logo {
+            font-size: 1.2rem;
+            font-weight: 900;
+            color: #111;
+            margin-bottom: 5px;
+            line-height: 1.2;
+        }
+        .login-sub {
+            font-size: 0.85rem;
+            color: var(--primary);
+            font-weight: bold;
+            margin-bottom: 25px;
+            letter-spacing: 1px;
+        }
+
         :root {
             --primary: #FF6600; /* Naranja Rescate Internacional */
             --primary-dark: #D45500; 
@@ -101,6 +138,28 @@
     </style>
 </head>
 <body>
+
+    <div id="login-screen">
+        <div class="login-card">
+            <div class="login-logo">FUERZA AÉREA BOLIVIANA</div>
+            <div class="login-logo" style="color: var(--primary-dark);">GRUPO SAR-FAB "TRINIDAD"</div>
+            <div class="login-sub">SISTEMA DE GESTIÓN DE INVENTARIO</div>
+            
+            <form id="form-login" onsubmit="handleLogin(event)">
+                <div class="form-group" style="text-align: left;">
+                    <label>Usuario Autorizado</label>
+                    <input type="text" id="l-usuario" placeholder="Ingrese el usuario" required autocomplete="off">
+                </div>
+                <div class="form-group" style="text-align: left;">
+                    <label>Contraseña Táctica</label>
+                    <input type="password" id="l-password" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn" style="width: 100%; margin-top: 10px; font-size: 1.1rem; padding: 12px;">
+                    INGRESAR AL SISTEMA
+                </button>
+            </form>
+        </div>
+    </div>
 
     <header>
         <div class="header-text">
@@ -317,7 +376,7 @@
 
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
-
+        
         let BD = { secciones: [], equipos: [], prestamos: [], cambios: [] };
         let seccionSeleccionadaId = null;
         let filtroHistorialActual = 'pendientes'; 
@@ -777,6 +836,24 @@
                 reader.readAsDataURL(input.files[0]);
             }
         }
+
+        window.handleLogin = function(e) {
+            e.preventDefault();
+            
+            const usuarioIngresado = document.getElementById('l-usuario').value.trim();
+            const passwordIngresada = document.getElementById('l-password').value;
+
+            const CUENTA_USUARIO = "admin";
+            const CUENTA_PASSWORD = "123"; 
+
+            if (usuarioIngresado === CUENTA_USUARIO && passwordIngresada === CUENTA_PASSWORD) {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('form-login').reset();
+            } else {
+                alert("❌ Credenciales Incorrectas. Acceso denegado al personal no autorizado.");
+            }
+        }
+        
     </script>
 </body>
 </html>
