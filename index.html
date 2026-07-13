@@ -407,8 +407,20 @@
         });
 
         async function registrarCambio(detalle) {
-            await addDoc(collection(db, "cambios"), {
-                fecha: new Date().toLocaleString(),
+            const ahora = new Date();
+            // Formato: AAAA_MM_DD_HH_MM_SS (para que en Firebase se ordenen solitos)
+            const fechaId = ahora.getFullYear() + "_" + 
+                            String(ahora.getMonth() + 1).padStart(2, '0') + "_" + 
+                            String(ahora.getDate()).padStart(2, '0') + "_" + 
+                            String(ahora.getHours()).padStart(2, '0') + "_" + 
+                            String(ahora.getMinutes()).padStart(2, '0') + "_" + 
+                            String(ahora.getSeconds()).padStart(2, '0');
+            
+            const detalleLimpio = detalle.replace(/[^a-zA-Z0-9]/g, "_").substring(0, 30);
+            const idDocumentoCambio = `LOG_${fechaId}_${detalleLimpio}`;
+
+            await setDoc(doc(db, "cambios", idDocumentoCambio), {
+                fecha: ahora.toLocaleString(),
                 detalle: detalle,
                 timestamp: Date.now()
             });
@@ -590,7 +602,15 @@
                 retornoGuardia: "", retornoDevolviente: "", retornoFecha: "", retornoFoto: "", novedades: ""
             };
 
-            await addDoc(collection(db, "prestamos"), nPrestamo);
+            const idFormateado = String(nPrestamo.id).padStart(2, '0');
+            // Limpiamos el nombre de espacios raros para que Firebase no tenga problemas
+            const nombreLimpio = eq.nombre.replace(/[^a-zA-Z0-9]/g, "_");
+            const solicitanteLimpio = document.getElementById('p-nombre-s').value.trim().replace(/[^a-zA-Z0-9]/g, "_");
+
+            // Genera un ID reconocible: Ej. "PRESTAMO_01_Motosierra_Juan_Perez"
+            const idDocumentoPrestamo = `PRESTAMO_${idFormateado}_${nombreLimpio}_${solicitanteLimpio}`;
+
+            await setDoc(doc(db, "prestamos", idDocumentoPrestamo), nPrestamo);
             await registrarCambio(`SALIDA: ${cant} u. de "${eq.nombre}" para ${nPrestamo.solicitante}`);
             
             // Limpiar formulario y ocultar previsualización
@@ -853,7 +873,7 @@
                 alert("❌ Credenciales Incorrectas. Acceso denegado al personal no autorizado.");
             }
         }
-        
+
     </script>
 </body>
 </html>
