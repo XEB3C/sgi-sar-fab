@@ -429,10 +429,21 @@
         window.handleGuardarSeccion = async function(e) {
             e.preventDefault();
             const nom = document.getElementById('s-nombre').value.trim();
+            
+            // El ID numérico base sigue siendo el timestamp para que sea único
             const idSec = Date.now();
-            await setDoc(doc(db, "secciones", String(idSec)), { id: idSec, Regulatory: nom });
-            await setDoc(doc(db, "secciones", String(idSec)), { id: idSec, nombre: nom });
+            
+            // Limpiamos el nombre para el ID de Firebase (quitamos espacios y caracteres raros)
+            const nombreLimpio = nom.toUpperCase().replace(/[^A-Z0-9]/g, "_");
+            
+            // Generamos el ID bonito: Ej. SECCION_HERRAMIENTAS_1718293847
+            const idDocumentoSeccion = `SECCION_${nombreLimpio}_${idSec}`;
+
+            // Guardamos usando el nuevo ID personalizado
+            await setDoc(doc(db, "secciones", idDocumentoSeccion), { id: idSec, Regulatory: nom });
+            await setDoc(doc(db, "secciones", idDocumentoSeccion), { id: idSec, nombre: nom });
             await registrarCambio(`Se creó la nueva sección: "${nom}"`);
+            
             closeModal('modal-seccion');
             document.getElementById('form-seccion').reset();
         }
@@ -482,11 +493,17 @@
                 finalId = materialesSeccion.length === 0 ? 1 : Math.max(...materialesSeccion.map(eq => eq.id)) + 1;
             }
 
-            const docId = `${seccionSeleccionadaId}-${finalId}`;
+            // --- NUEVO: Generar ID Bonito para el Material ---
+            const nombreInput = document.getElementById('e-nombre').value.trim();
+            const nombreLimpio = nombreInput.toUpperCase().replace(/[^A-Z0-9]/g, "_");
+            
+            // Formato: EQUIPO_CASCO_RESCATE_1 (Se añade seccionSeleccionadaId al final para asegurar que no se duplique)
+            const docId = `EQUIPO_${nombreLimpio}_${finalId}_SEC_${seccionSeleccionadaId}`;
+
             const datos = {
                 id: finalId,
                 seccionId: seccionSeleccionadaId,
-                nombre: document.getElementById('e-nombre').value,
+                nombre: nombreInput,
                 fechaDonacion: fDon,
                 donante: dNom,
                 fechaMantenimiento: document.getElementById('e-fecha-mantenimiento').value,
