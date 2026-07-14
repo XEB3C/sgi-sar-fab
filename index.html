@@ -248,11 +248,18 @@
             <h2>Historial General de Prestamos</h2>
             
             <div style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <div style="display: flex; gap: 10px;">
+                <!-- Filtros de estado y BOTÓN DE IMPRESIÓN MÚLTIPLE -->
+                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                     <button id="btn-filtro-pendiente" class="btn btn-sm" onclick="cambiarFiltroHistorial('pendientes')" style="background-color: var(--nav-active);">Prestamos Pendientes</button>
                     <button id="btn-filtro-concluido" class="btn btn-sm" onclick="cambiarFiltroHistorial('concluidos')" style="background-color: #777;">Prestamos Concluidos</button>
+                    
+                    <!-- Botón Naranja para Imprimir los seleccionados -->
+                    <button class="btn btn-sm" onclick="imprimirVariosPrestamos()" style="background-color: #d84315; color: white; font-weight: bold; display: inline-flex; align-items: center; gap: 5px;">
+                        🖨️ Imprimir Seleccionados
+                    </button>
                 </div>
                 
+                <!-- Ordenar y calendario -->
                 <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                     <input type="date" id="p-filtro-calendario" onchange="filtrarPorFechaCalendario(this.value)" style="display: none; padding: 5px 10px; font-size: 0.85rem; font-weight: bold; border: 2px solid var(--nav-bg); border-radius: 4px;">
 
@@ -272,6 +279,10 @@
                 <table>
                     <thead>
                         <tr>
+                            <!-- Checkbox maestro para seleccionar/deseleccionar todos de un solo golpe -->
+                            <th style="width: 50px; text-align: center; vertical-align: middle;">
+                                <input type="checkbox" id="seleccionar-todos-prestamos" onclick="toggleSeleccionarTodos(this)" style="transform: scale(1.2); cursor: pointer; margin: 0;">
+                            </th>
                             <th>ID Cargo</th>
                             <th>Material</th>
                             <th>Personal Solicitante</th>
@@ -706,16 +717,15 @@
                 return true;
             });
 
-            // 2. NUEVO: Si está activa la opción de fecha por calendario, filtramos por el día seleccionado
+            // 2. Filtrar por fecha de calendario si está seleccionado
             if (ordenHistorialActual === 'fecha' && fechaCalendarioSeleccionada) {
-                // Convertimos la fecha del input (AAAA-MM-DD) al formato local (D/M/AAAA) para comparar
                 const [anio, mes, dia] = fechaCalendarioSeleccionada.split('-');
-                const fechaFormateadaLocal = `${parseInt(dia)}/${parseInt(mes)}/${anio}`; // Remueve ceros a la izquierda para emparejar con Firebase
+                const fechaFormateadaLocal = `${parseInt(dia)}/${parseInt(mes)}/${anio}`;
                 
                 prestamosFiltrados = prestamosFiltrados.filter(p => p.salidaFecha === fechaFormateadaLocal);
             }
 
-            // 3. Aplicar ordenamiento para las demás opciones
+            // 3. Aplicar ordenamiento
             prestamosFiltrados.sort((a, b) => {
                 if (ordenHistorialActual === 'reciente' || ordenHistorialActual === 'fecha') {
                     return b.timestamp - a.timestamp; 
@@ -736,18 +746,24 @@
                 return 0;
             });
 
-            // Mensaje dinámico ajustado
+            // Desmarcar el checkbox maestro cada vez que se renderiza o filtra la lista
+            const masterCheckbox = document.getElementById('seleccionar-todos-prestamos');
+            if (masterCheckbox) {
+                masterCheckbox.checked = false;
+            }
+
+            // Mensaje dinámico ajustado (Colspan cambiado a 7 por la nueva columna)
             if (prestamosFiltrados.length === 0) {
                 const msg = (ordenHistorialActual === 'fecha' && fechaCalendarioSeleccionada) 
                     ? `No hay préstamos en la fecha seleccionada.` 
                     : `No hay préstamos ${filtroHistorialActual} registrados.`;
-                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#999;">${msg}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#999;">${msg}</td></tr>`;
                 return;
             }
             
             tbody.innerHTML = ''; 
             
-            // 4. Renderizar filas
+            // 4. Renderizar filas con Checkbox incluido
             prestamosFiltrados.forEach(p => {
                 const idFormateado = String(p.id).padStart(2, '0');
                 const observacionCelda = p.activo 
@@ -756,16 +772,32 @@
 
                 tbody.innerHTML += `
                     <tr style="${p.activo ? 'background:#fff5f5;' : 'background:#f4fbf7;'}">
+                        <!-- Columna 1: Selección individual -->
+                        <td style="text-align: center; vertical-align: middle;">
+                            <input type="checkbox" class="chk-prestamo" data-firebase-id="${p.firebaseId}" style="transform: scale(1.2); cursor: pointer; margin: 0;">
+                        </td>
+                        
+                        <!-- Columna 2: ID y Estado -->
                         <td><strong>ID-${idFormateado}</strong><br>${p.activo ? '🔴 Cargo Activo' : '🟢 Concluido'}</td>
+                        
+                        <!-- Columna 3: Material -->
                         <td><strong>${p.materialNombre}</strong><br><small>Cant: ${p.cantidad}</small></td>
+                        
+                        <!-- Columna 4: Solicitante -->
                         <td>${p.solicitante}</td>
+                        
+                        <!-- Columna 5: Flujo Salida -->
                         <td><small>Guardia: ${p.salidaGuardia}</small><br><small>Fecha: ${p.salidaFecha}</small><br>${p.salidaFoto ? `<img src="${p.salidaFoto}" width="50" style="margin-top:3px; border-radius:4px;">` : ''}</td>
+                        
+                        <!-- Columna 6: Flujo Retorno / Devolución -->
                         <td>
                             ${p.activo 
                                 ? `<button class="btn btn-accent btn-sm" onclick="abrirModalDevolucion('${p.firebaseId}')">Registrar Retorno</button>` 
                                 : `<small>Receptor: ${p.retornoGuardia}</small><br><small>Fecha: ${p.retornoFecha}</small><br>${p.retornoFoto ? `<img src="${p.retornoFoto}" width="50" style="margin-top:3px; border-radius:4px;">` : ''}`
                             }
                         </td>
+                        
+                        <!-- Columna 7: Observaciones -->
                         <td>${observacionCelda}</td>
                     </tr>`;
             });
@@ -816,6 +848,198 @@
             container.innerHTML = '';
             BD.cambios.forEach(c => { container.innerHTML += `<div class="change-log-item"><strong>[${c.fecha}]</strong> - ${c.detalle}</div>`; });
         }
+
+        // Función para seleccionar o deseleccionar todos con un solo click
+        window.toggleSeleccionarTodos = function(masterCheckbox) {
+            const checkboxes = document.querySelectorAll('.chk-prestamo');
+            checkboxes.forEach(cb => cb.checked = masterCheckbox.checked);
+        }
+
+        // Función principal para imprimir múltiples registros en una sola hoja
+        window.imprimirVariosPrestamos = function() {
+            // Obtenemos todos los checkboxes marcados
+            const checkboxesMarcados = document.querySelectorAll('.chk-prestamo:checked');
+            
+            if (checkboxesMarcados.length === 0) {
+                alert("⚠️ Por favor, selecciona al menos un préstamo de la lista para imprimir.");
+                return;
+            }
+
+            // Buscamos los datos correspondientes en nuestro arreglo BD.prestamos
+            const prestamosSeleccionados = [];
+            checkboxesMarcados.forEach(cb => {
+                const fId = cb.getAttribute('data-firebase-id');
+                const p = BD.prestamos.find(x => x.firebaseId === fId);
+                if (p) prestamosSeleccionados.push(p);
+            });
+
+            // Ordenar los préstamos por ID correlativo para que salgan bien presentados
+            prestamosSeleccionados.sort((a, b) => a.id - b.id);
+
+            // Creamos la ventana de impresión
+            const ventanaImpresion = window.open('', '_blank');
+            
+            // Generar las filas de la tabla
+            let filasTablaHtml = '';
+            prestamosSeleccionados.forEach(p => {
+                const idFormateado = String(p.id).padStart(2, '0');
+                const estadoPrestamo = p.activo ? 'PENDIENTE (CARGO ACTIVO)' : 'DEVUELTO / CONCLUIDO';
+                const detallesRetorno = p.activo ? 'N/A' : `Guardia: ${p.retornoGuardia}<br>Fecha: ${p.retornoFecha}`;
+                const novedades = p.activo ? 'N/A' : (p.novedades || 'Sin Novedades');
+
+                filasTablaHtml += `
+                    <tr>
+                        <td style="text-align: center; font-weight: bold;">ID-${idFormateado}</td>
+                        <td><strong>${p.materialNombre}</strong><br><small>Cant: ${p.cantidad}</small></td>
+                        <td>${p.solicitante}</td>
+                        <td><small>Guardia: ${p.salidaGuardia}</small><br><small>Fecha: ${p.salidaFecha}</small></td>
+                        <td><small>${detallesRetorno}</small></td>
+                        <td><small>${novedades}</small></td>
+                        <td style="text-align: center; font-weight: bold; font-size: 8pt;">${estadoPrestamo}</td>
+                    </tr>
+                `;
+            });
+
+            // Escribimos el documento con el membrete y formato oficial del SAR-FAB
+            ventanaImpresion.document.write(`
+                <html>
+                <head>
+                    <title>Historial de Préstamos - SAR-FAB Trinidad</title>
+                    <style>
+                        body {
+                            font-family: 'Arial', sans-serif;
+                            margin: 30px;
+                            color: #000;
+                            background-color: #fff;
+                            font-size: 10pt;
+                        }
+                        .header-container {
+                            display: flex;
+                            justify-content: space-between;
+                            border-bottom: 2px solid #000;
+                            padding-bottom: 10px;
+                            margin-bottom: 20px;
+                        }
+                        .header-left {
+                            font-size: 9pt;
+                            font-weight: bold;
+                            line-height: 1.3;
+                            text-transform: uppercase;
+                        }
+                        .header-right {
+                            font-size: 8pt;
+                            text-align: right;
+                            color: #555;
+                        }
+                        .titulo-documento {
+                            text-align: center;
+                            font-size: 14pt;
+                            font-weight: bold;
+                            letter-spacing: 1px;
+                            margin: 25px 0;
+                            text-transform: uppercase;
+                            text-decoration: underline;
+                        }
+                        .tabla-reporte {
+                            width: 100%;
+                            border-collapse: collapse;
+                            margin-bottom: 30px;
+                        }
+                        .tabla-reporte th, .tabla-reporte td {
+                            border: 1px solid #000;
+                            padding: 6px 8px;
+                            text-align: left;
+                            vertical-align: middle;
+                        }
+                        .tabla-reporte th {
+                            background-color: #f2f2f2;
+                            text-transform: uppercase;
+                            font-size: 8.5pt;
+                            font-weight: bold;
+                            text-align: center;
+                        }
+                        .firma-comandante-contenedor {
+                            margin-top: 50px;
+                            display: flex;
+                            flex-direction: column;
+                            align-items: center;
+                            justify-content: center;
+                            text-align: center;
+                            page-break-inside: avoid;
+                        }
+                        .linea-firma {
+                            width: 300px;
+                            border-top: 1px solid #000;
+                            margin-bottom: 8px;
+                        }
+                        .firma-puesto {
+                            font-size: 9.5pt;
+                            font-weight: bold;
+                            text-transform: uppercase;
+                        }
+                        .firma-nombre {
+                            font-size: 9pt;
+                        }
+                        @media print {
+                            .no-print { display: none; }
+                            body { margin: 15px; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="no-print" style="text-align: right; margin-bottom: 20px;">
+                        <button onclick="window.print();" style="padding: 10px 20px; font-size: 10pt; cursor: pointer; background: #d84315; color: white; border: none; border-radius: 4px; font-weight: bold;">🖨️ Imprimir Reporte</button>
+                    </div>
+
+                    <!-- Membrete Oficial del Modelo del Documento -->
+                    <div class="header-container">
+                        <div class="header-left">
+                            FUERZA AÉREA BOLIVIANA<br>
+                            GRUPO SAR-FAB "TRINIDAD"<br>
+                            <span style="font-weight: normal; font-size: 8pt;">BOLIVIA</span>
+                        </div>
+                        <div class="header-right">
+                            SISTEMA DE GESTIÓN DE INVENTARIOS (SGI)<br>
+                            Fecha de Emisión: ${new Date().toLocaleDateString()}
+                        </div>
+                    </div>
+
+                    <!-- Título del Modelo -->
+                    <div class="titulo-documento">
+                        HISTORIAL DE PRÉSTAMOS
+                    </div>
+
+                    <!-- Tabla de Datos -->
+                    <table class="tabla-reporte">
+                        <thead>
+                            <tr>
+                                <th style="width: 8%;">ID</th>
+                                <th style="width: 22%;">Material / Cant.</th>
+                                <th style="width: 18%;">Solicitante</th>
+                                <th style="width: 18%;">Datos Salida</th>
+                                <th style="width: 18%;">Datos Retorno</th>
+                                <th style="width: 18%;">Novedades / Observaciones</th>
+                                <th style="width: 10%;">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${filasTablaHtml}
+                        </tbody>
+                    </table>
+
+                    <!-- Firma del Comandante al Final de la Tabla -->
+                    <div class="firma-comandante-contenedor">
+                        <div class="linea-firma"></div>
+                        <div class="firma-nombre"><strong>My. DA. Yoshiro Landivar Gutiérrez</strong></div>
+                        <div class="firma-puesto">COMANDANTE DEL GRUPO SAR-FAB "TRINIDAD"</div>
+                    </div>
+                </body>
+                </html>
+            `);
+            
+            ventanaImpresion.document.close();
+        }
+        
     </script>
 
     <script>
